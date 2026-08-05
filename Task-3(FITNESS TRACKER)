@@ -1,0 +1,758 @@
+lib/main.dart
+
+import 'package:flutter/material.dart';
+import 'screens/home_screen.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const FitnessTrackerApp());
+}
+
+class FitnessTrackerApp extends StatelessWidget {
+  const FitnessTrackerApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Fitness Tracker',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
+        useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFFF7F8FA),
+      ),
+      home: const HomeScreen(),
+    );
+  }
+}
+
+
+lib/models/fitness_entry.dart
+
+class FitnessEntry {
+  final int? id;
+  final String activityType;
+  final int workoutMinutes;
+  final int caloriesBurned;
+  final int steps;
+  final DateTime logDate;
+  final String notes;
+
+  FitnessEntry({
+    this.id,
+    required this.activityType,
+    required this.workoutMinutes,
+    required this.caloriesBurned,
+    required this.steps,
+    required this.logDate,
+    required this.notes,
+  });
+
+  FitnessEntry copyWith({
+    int? id,
+    String? activityType,
+    int? workoutMinutes,
+    int? caloriesBurned,
+    int? steps,
+    DateTime? logDate,
+    String? notes,
+  }) {
+    return FitnessEntry(
+      id: id ?? this.id,
+      activityType: activityType ?? this.activityType,
+      workoutMinutes: workoutMinutes ?? this.workoutMinutes,
+      caloriesBurned: caloriesBurned ?? this.caloriesBurned,
+      steps: steps ?? this.steps,
+      logDate: logDate ?? this.logDate,
+      notes: notes ?? this.notes,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'activityType': activityType,
+      'workoutMinutes': workoutMinutes,
+      'caloriesBurned': caloriesBurned,
+      'steps': steps,
+      'logDate': logDate.millisecondsSinceEpoch,
+      'notes': notes,
+    };
+  }
+
+  factory FitnessEntry.fromMap(Map<String, dynamic> map) {
+    return FitnessEntry(
+      id: map['id'] as int?,
+      activityType: map['activityType'] as String,
+      workoutMinutes: map['workoutMinutes'] as int,
+      caloriesBurned: map['caloriesBurned'] as int,
+      steps: map['steps'] as int,
+      logDate: DateTime.fromMillisecondsSinceEpoch(map['logDate'] as int),
+      notes: map['notes'] as String? ?? '',
+    );
+  }
+}
+
+
+lib/db/app_db.dart
+
+import 'package:path/path.dart';
+import 'package:sqflite/sqflite.dart';
+import '../models/fitness_entry.dart';
+
+class AppDb {
+  static final AppDb instance = AppDb._internal();
+  static Database? _db;
+
+  AppDb._internal();
+
+  Future<Database> get database async {
+    if (_db != null) return _db!;
+    _db = await _initDb();
+    return _db!;
+  }
+
+  Future<Database> _initDb() async {
+    final dbPath = await getDatabasesPath();
+    final path = join(dbPath, 'fitness_tracker.db');
+
+    return openDatabase(
+      path,
+      version: 1,
+      onCreate: (db, version) async {
+        await db.execute('''
+          CREATE TABLE fitness_entries (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            activityType TEXT NOT NULL,
+            workoutMinutes INTEGER NOT NULL,
+            caloriesBurned INTEGER NOT NULL,
+            steps INTEGER NOT NULL,
+            logDate INTEGER NOT NULL,
+            notes TEXT NOT NULL
+          )
+        ''');
+      },
+    );
+  }
+
+  Future<int> insertEntry(FitnessEntry entry) async {
+    final db = await database;
+    return db.insert('fitness_entries', entry.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<int> updateEntry(FitnessEntry entry) async {
+    final db = await database;
+    return db.update(
+      'fitness_entries',
+      entry.toMap(),
+      where: 'id = ?',
+      whereArgs: [entry.id],
+    );
+  }
+
+  Future<int> deleteEntry(int id) async {
+    final db = await database;
+    return db.delete('fitness_entries', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<List<FitnessEntry>> getAllEntries() async {
+    final db = await database;
+    final rows = await db.query('fitness_entries', orderBy: 'logDate DESC');
+    return rows.map((e) => FitnessEntry.fromMap(e)).toList();
+  }
+
+  Future<List<FitnessEntry>> getEntriesForDay(DateTime day) async {
+    final db = await database;
+    final start = DateTime(day.year, day.month, day.day).millisecondsSinceEpoch;
+    final end = DateTime(day.year, day.month, day.day, 23, 59, 59, 999)
+        .millisecondsSinceEpoch;
+
+    final rows = await db.query(
+      'fitness_entries',
+      where: 'logDate BETWEEN ? AND ?',
+      whereArgs: [start, end],
+      orderBy: 'logDate DESC',
+    );
+    return rows.map((e) => FitnessEntry.fromMap(e)).toList();
+  }
+
+  Future<Map<String, int>> getDailyTotals(DateTime day) async {
+    final entries = await getEntriesForDay(day);
+    return {
+      'steps': entries.fold(0, (sum, e) => sum + e.steps),
+      'calories': entries.fold(0, (sum, e) => sum + e.caloriesBurned),
+      'minutes': entries.fold(0, (sum, e) => sum + e.workoutMinutes),
+    };
+  }
+
+  Future<List<Map<String, dynamic>>> getWeeklySummary(DateTime now) async {
+    final start = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 6));
+    final result = <Map<String, dynamic>>[];
+
+    for (int i = 0; i < 7; i++) {
+      final day = start.add(Duration(days: i));
+      final totals = await getDailyTotals(day);
+      result.add({
+        'date': day,
+        'steps': totals['steps'] ?? 0,
+        'calories': totals['calories'] ?? 0,
+        'minutes': totals['minutes'] ?? 0,
+      });
+    }
+    return result;
+  }
+}
+
+
+lib/widgets/summary_card.dart
+
+import 'package:flutter/material.dart';
+
+class SummaryCard extends StatelessWidget {
+  final String title;
+  final String value;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+
+  const SummaryCard({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          )
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: color),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontSize: 13, color: Colors.grey)),
+                const SizedBox(height: 4),
+                Text(
+                  value,
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 2),
+                Text(subtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+lib/widgets/weekly_chart.dart
+
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+class WeeklyChart extends StatelessWidget {
+  final List<Map<String, dynamic>> weeklyData;
+
+  const WeeklyChart({super.key, required this.weeklyData});
+
+  @override
+  Widget build(BuildContext context) {
+    final maxSteps = weeklyData.fold<int>(
+      0,
+      (max, item) => item['steps'] as int > max ? item['steps'] as int : max,
+    );
+
+    return Container(
+      height: 260,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          )
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Weekly Steps',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 18),
+          Expanded(
+            child: BarChart(
+              BarChartData(
+                maxY: maxSteps == 0 ? 100 : (maxSteps * 1.2).toDouble(),
+                barTouchData: BarTouchData(enabled: true),
+                gridData: const FlGridData(show: false),
+                borderData: FlBorderData(show: false),
+                titlesData: FlTitlesData(
+                  leftTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      getTitlesWidget: (value, meta) {
+                        if (value < 0 || value >= weeklyData.length) {
+                          return const SizedBox.shrink();
+                        }
+                        final date = weeklyData[value.toInt()]['date'] as DateTime;
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(DateFormat('E').format(date),
+                              style: const TextStyle(fontSize: 11)),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                barGroups: List.generate(weeklyData.length, (index) {
+                  final steps = weeklyData[index]['steps'] as int;
+                  return BarChartGroupData(
+                    x: index,
+                    barRods: [
+                      BarChartRodData(
+                        toY: steps.toDouble(),
+                        width: 16,
+                        borderRadius: BorderRadius.circular(6),
+                        color: Colors.green,
+                      ),
+                    ],
+                  );
+                }),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+lib/screens/add_entry_screen.dart
+
+import 'package:flutter/material.dart';
+import '../models/fitness_entry.dart';
+
+class AddEntryScreen extends StatefulWidget {
+  final FitnessEntry? existingEntry;
+
+  const AddEntryScreen({super.key, this.existingEntry});
+
+  @override
+  State<AddEntryScreen> createState() => _AddEntryScreenState();
+}
+
+class _AddEntryScreenState extends State<AddEntryScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _activityController = TextEditingController();
+  final _minutesController = TextEditingController();
+  final _caloriesController = TextEditingController();
+  final _stepsController = TextEditingController();
+  final _notesController = TextEditingController();
+  DateTime _selectedDate = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.existingEntry;
+    if (e != null) {
+      _activityController.text = e.activityType;
+      _minutesController.text = e.workoutMinutes.toString();
+      _caloriesController.text = e.caloriesBurned.toString();
+      _stepsController.text = e.steps.toString();
+      _notesController.text = e.notes;
+      _selectedDate = e.logDate;
+    }
+  }
+
+  @override
+  void dispose() {
+    _activityController.dispose();
+    _minutesController.dispose();
+    _caloriesController.dispose();
+    _stepsController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (!_formKey.currentState!.validate()) return;
+
+    final entry = FitnessEntry(
+      id: widget.existingEntry?.id,
+      activityType: _activityController.text.trim(),
+      workoutMinutes: int.parse(_minutesController.text.trim()),
+      caloriesBurned: int.parse(_caloriesController.text.trim()),
+      steps: int.parse(_stepsController.text.trim()),
+      logDate: _selectedDate,
+      notes: _notesController.text.trim(),
+    );
+
+    Navigator.pop(context, entry);
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (picked != null) {
+      setState(() => _selectedDate = picked);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.existingEntry == null ? 'Add Entry' : 'Edit Entry'),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              children: [
+                TextFormField(
+                  controller: _activityController,
+                  decoration: const InputDecoration(
+                    labelText: 'Exercise Type',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _minutesController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Workout Minutes',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) =>
+                      v == null || int.tryParse(v.trim()) == null ? 'Enter a number' : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _caloriesController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Calories Burned',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) =>
+                      v == null || int.tryParse(v.trim()) == null ? 'Enter a number' : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _stepsController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Steps',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) =>
+                      v == null || int.tryParse(v.trim()) == null ? 'Enter a number' : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _notesController,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Notes',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Log Date'),
+                  subtitle: Text(
+                    '${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}',
+                  ),
+                  trailing: OutlinedButton(
+                    onPressed: _pickDate,
+                    child: const Text('Pick Date'),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    onPressed: _save,
+                    child: const Text('Save Entry'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+lib/screens/home_screen.dart
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../db/app_db.dart';
+import '../models/fitness_entry.dart';
+import '../widgets/summary_card.dart';
+import '../widgets/weekly_chart.dart';
+import 'add_entry_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _db = AppDb.instance;
+  DateTime _selectedDay = DateTime.now();
+  late Future<void> _loader;
+  List<FitnessEntry> _todayEntries = [];
+  Map<String, int> _todayTotals = {'steps': 0, 'calories': 0, 'minutes': 0};
+  List<Map<String, dynamic>> _weeklyData = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loader = _loadData();
+  }
+
+  Future<void> _loadData() async {
+    final today = DateTime(_selectedDay.year, _selectedDay.month, _selectedDay.day);
+    final entries = await _db.getEntriesForDay(today);
+    final totals = await _db.getDailyTotals(today);
+    final weekly = await _db.getWeeklySummary(DateTime.now());
+
+    setState(() {
+      _todayEntries = entries;
+      _todayTotals = totals;
+      _weeklyData = weekly;
+    });
+  }
+
+  Future<void> _openAddScreen({FitnessEntry? existing}) async {
+    final result = await Navigator.push<FitnessEntry>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddEntryScreen(existingEntry: existing),
+      ),
+    );
+
+    if (result != null) {
+      if (existing == null) {
+        await _db.insertEntry(result);
+      } else {
+        await _db.updateEntry(result);
+      }
+      await _loadData();
+    }
+  }
+
+  Future<void> _deleteEntry(int id) async {
+    await _db.deleteEntry(id);
+    await _loadData();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateFormat('EEE, d MMM yyyy').format(_selectedDay);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Fitness Tracker'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.calendar_month),
+            onPressed: () async {
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: _selectedDay,
+                firstDate: DateTime(2020),
+                lastDate: DateTime.now().add(const Duration(days: 365)),
+              );
+              if (picked != null) {
+                setState(() {
+                  _selectedDay = picked;
+                  _loader = _loadData();
+                });
+              }
+            },
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _openAddScreen(),
+        child: const Icon(Icons.add),
+      ),
+      body: FutureBuilder<void>(
+        future: _loader,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              _todayEntries.isEmpty &&
+              _weeklyData.isEmpty) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          return RefreshIndicator(
+            onRefresh: _loadData,
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  'Today: $today',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 12),
+                SummaryCard(
+                  title: 'Steps',
+                  value: '${_todayTotals['steps'] ?? 0}',
+                  subtitle: 'Daily movement',
+                  icon: Icons.directions_walk,
+                  color: Colors.green,
+                ),
+                const SizedBox(height: 12),
+                SummaryCard(
+                  title: 'Calories Burned',
+                  value: '${_todayTotals['calories'] ?? 0}',
+                  subtitle: 'Burned today',
+                  icon: Icons.local_fire_department,
+                  color: Colors.orange,
+                ),
+                const SizedBox(height: 12),
+                SummaryCard(
+                  title: 'Workout Minutes',
+                  value: '${_todayTotals['minutes'] ?? 0}',
+                  subtitle: 'Active time',
+                  icon: Icons.timer,
+                  color: Colors.blue,
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: LinearProgressIndicator(
+                        value: ((_todayTotals['steps'] ?? 0) / 10000).clamp(0.0, 1.0),
+                        minHeight: 10,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text('${((_todayTotals['steps'] ?? 0) / 10000 * 100).clamp(0, 100).toStringAsFixed(0)}%'),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                WeeklyChart(weeklyData: _weeklyData),
+                const SizedBox(height: 20),
+                const Text(
+                  'Today’s Logs',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                if (_todayEntries.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 30),
+                    child: Center(child: Text('No entries for this day.')),
+                  )
+                else
+                  ..._todayEntries.map(
+                    (entry) => Card(
+                      elevation: 0,
+                      color: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: ListTile(
+                        title: Text(entry.activityType),
+                        subtitle: Text(
+                          '${entry.workoutMinutes} min • ${entry.caloriesBurned} cal • ${entry.steps} steps\n${entry.notes}',
+                        ),
+                        isThreeLine: true,
+                        trailing: PopupMenuButton<String>(
+                          onSelected: (value) {
+                            if (value == 'edit') {
+                              _openAddScreen(existing: entry);
+                            } else if (value == 'delete') {
+                              _deleteEntry(entry.id!);
+                            }
+                          },
+                          itemBuilder: (context) => const [
+                            PopupMenuItem(value: 'edit', child: Text('Edit')),
+                            PopupMenuItem(value: 'delete', child: Text('Delete')),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 80),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+
+About
+-->This version uses SQLite locally, which is a strong fit for offline fitness record storage.
+pub
+
+-->It includes a weekly bar chart using fl_chart, which is a Flutter chart library designed for bar/line/pie visualizations.
+pub
+
+-->If you want, the same app can later be upgraded to Firebase sync for sign-in and cloud backup, but the code above is already complete and runnable offline.
