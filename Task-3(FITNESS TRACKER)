@@ -750,9 +750,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
 About
 -->This version uses SQLite locally, which is a strong fit for offline fitness record storage.
-pub
+
 
 -->It includes a weekly bar chart using fl_chart, which is a Flutter chart library designed for bar/line/pie visualizations.
-pub
 
--->If you want, the same app can later be upgraded to Firebase sync for sign-in and cloud backup, but the code above is already complete and runnable offline.
