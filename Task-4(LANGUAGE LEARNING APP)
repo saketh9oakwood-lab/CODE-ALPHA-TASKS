@@ -1,0 +1,757 @@
+lib/models.dart
+
+class LessonItem {
+  final String id;
+  final String category;
+  final String language;
+  final String text;
+  final String translation;
+  final String pronunciation;
+  final String example;
+  final String type;
+
+  const LessonItem({
+    required this.id,
+    required this.category,
+    required this.language,
+    required this.text,
+    required this.translation,
+    required this.pronunciation,
+    required this.example,
+    required this.type,
+  });
+}
+
+class QuizQuestion {
+  final String prompt;
+  final List<String> options;
+  final int correctIndex;
+
+  const QuizQuestion({
+    required this.prompt,
+    required this.options,
+    required this.correctIndex,
+  });
+}
+
+
+lib/data.dart
+
+import 'models.dart';
+
+const List<String> languages = [
+  'Spanish',
+  'French',
+  'German',
+  'Hindi',
+  'Japanese',
+];
+
+final Map<String, List<LessonItem>> lessonData = {
+  'Spanish': [
+    LessonItem(
+      id: 'es_1',
+      category: 'Vocabulary',
+      language: 'Spanish',
+      text: 'Hola',
+      translation: 'Hello',
+      pronunciation: 'OH-lah',
+      example: 'Hola, ¿cómo estás?',
+      type: 'word',
+    ),
+    LessonItem(
+      id: 'es_2',
+      category: 'Phrases',
+      language: 'Spanish',
+      text: '¿Dónde está el baño?',
+      translation: 'Where is the bathroom?',
+      pronunciation: 'DON-deh es-TA el BAH-nyo',
+      example: '¿Dónde está el baño, por favor?',
+      type: 'phrase',
+    ),
+    LessonItem(
+      id: 'es_3',
+      category: 'Grammar',
+      language: 'Spanish',
+      text: 'Yo soy',
+      translation: 'I am',
+      pronunciation: 'yo soy',
+      example: 'Yo soy estudiante.',
+      type: 'grammar',
+    ),
+  ],
+  'French': [
+    LessonItem(
+      id: 'fr_1',
+      category: 'Vocabulary',
+      language: 'French',
+      text: 'Bonjour',
+      translation: 'Hello / Good morning',
+      pronunciation: 'bohn-zhoor',
+      example: 'Bonjour, comment ça va ?',
+      type: 'word',
+    ),
+    LessonItem(
+      id: 'fr_2',
+      category: 'Phrases',
+      language: 'French',
+      text: 'Merci beaucoup',
+      translation: 'Thank you very much',
+      pronunciation: 'mehr-see boh-koo',
+      example: 'Merci beaucoup pour votre aide.',
+      type: 'phrase',
+    ),
+    LessonItem(
+      id: 'fr_3',
+      category: 'Grammar',
+      language: 'French',
+      text: 'Je suis',
+      translation: 'I am',
+      pronunciation: 'zhuh swee',
+      example: 'Je suis fatigué.',
+      type: 'grammar',
+    ),
+  ],
+  'German': [
+    LessonItem(
+      id: 'de_1',
+      category: 'Vocabulary',
+      language: 'German',
+      text: 'Danke',
+      translation: 'Thank you',
+      pronunciation: 'DAHN-kuh',
+      example: 'Danke für deine Hilfe.',
+      type: 'word',
+    ),
+    LessonItem(
+      id: 'de_2',
+      category: 'Phrases',
+      language: 'German',
+      text: 'Wie geht es dir?',
+      translation: 'How are you?',
+      pronunciation: 'vee gayt ess deer',
+      example: 'Wie geht es dir heute?',
+      type: 'phrase',
+    ),
+    LessonItem(
+      id: 'de_3',
+      category: 'Grammar',
+      language: 'German',
+      text: 'Ich bin',
+      translation: 'I am',
+      pronunciation: 'ikh bin',
+      example: 'Ich bin müde.',
+      type: 'grammar',
+    ),
+  ],
+  'Hindi': [
+    LessonItem(
+      id: 'hi_1',
+      category: 'Vocabulary',
+      language: 'Hindi',
+      text: 'नमस्ते',
+      translation: 'Hello',
+      pronunciation: 'na-ma-ste',
+      example: 'नमस्ते, आप कैसे हैं?',
+      type: 'word',
+    ),
+    LessonItem(
+      id: 'hi_2',
+      category: 'Phrases',
+      language: 'Hindi',
+      text: 'धन्यवाद',
+      translation: 'Thank you',
+      pronunciation: 'dhan-ya-vaad',
+      example: 'आपकी मदद के लिए धन्यवाद।',
+      type: 'phrase',
+    ),
+    LessonItem(
+      id: 'hi_3',
+      category: 'Grammar',
+      language: 'Hindi',
+      text: 'मैं हूँ',
+      translation: 'I am',
+      pronunciation: 'main hoon',
+      example: 'मैं छात्र हूँ।',
+      type: 'grammar',
+    ),
+  ],
+  'Japanese': [
+    LessonItem(
+      id: 'jp_1',
+      category: 'Vocabulary',
+      language: 'Japanese',
+      text: 'こんにちは',
+      translation: 'Hello',
+      pronunciation: 'kon-nichiwa',
+      example: 'こんにちは。お元気ですか？',
+      type: 'word',
+    ),
+    LessonItem(
+      id: 'jp_2',
+      category: 'Phrases',
+      language: 'Japanese',
+      text: 'ありがとうございます',
+      translation: 'Thank you very much',
+      pronunciation: 'a-ri-ga-to-u go-za-i-mas',
+      example: 'お手伝いありがとうございます。',
+      type: 'phrase',
+    ),
+    LessonItem(
+      id: 'jp_3',
+      category: 'Grammar',
+      language: 'Japanese',
+      text: '私は',
+      translation: 'I am / I',
+      pronunciation: 'watashi wa',
+      example: '私は学生です。',
+      type: 'grammar',
+    ),
+  ],
+};
+
+List<QuizQuestion> buildQuizQuestions(String language) {
+  final items = lessonData[language] ?? [];
+  if (items.isEmpty) return [];
+  return items.map((item) {
+    final wrong = items.where((e) => e.id != item.id).map((e) => e.translation).toList();
+    while (wrong.length < 3) {
+      wrong.add('Not available');
+    }
+    final options = [item.translation, wrong[0], wrong[1], wrong[2]]..shuffle();
+    return QuizQuestion(
+      prompt: 'What does "${item.text}" mean?',
+      options: options,
+      correctIndex: options.indexOf(item.translation),
+    );
+  }).toList();
+}
+
+
+lib/storage_service.dart
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+class StorageService {
+  static const _languageKey = 'selected_language';
+  static const _seenKeyPrefix = 'seen_';
+
+  Future<void> saveSelectedLanguage(String language) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_languageKey, language);
+  }
+
+  Future<String?> getSelectedLanguage() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_languageKey);
+  }
+
+  Future<void> markSeen(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('$_seenKeyPrefix$id', true);
+  }
+
+  Future<bool> isSeen(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('$_seenKeyPrefix$id') ?? false;
+  }
+
+  Future<void> saveScore(String language, int score, int total) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('score_$language', score);
+    await prefs.setInt('total_$language', total);
+  }
+
+  Future<Map<String, int>> getScore(String language) async {
+    final prefs = await SharedPreferences.getInstance();
+    return {
+      'score': prefs.getInt('score_$language') ?? 0,
+      'total': prefs.getInt('total_$language') ?? 0,
+    };
+  }
+}
+
+
+lib/tts_service.dart
+
+import 'package:flutter_tts/flutter_tts.dart';
+
+class TtsService {
+  final FlutterTts _tts = FlutterTts();
+
+  Future<void> speak(String text) async {
+    await _tts.setSpeechRate(0.45);
+    await _tts.setPitch(1.0);
+    await _tts.speak(text);
+  }
+}
+
+
+lib/main.dart
+
+import 'package:flutter/material.dart';
+import 'home_screen.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const LanguageLearningApp());
+}
+
+class LanguageLearningApp extends StatelessWidget {
+  const LanguageLearningApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Language Learning App',
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
+      ),
+      home: const HomeScreen(),
+    );
+  }
+}
+
+
+lib/home_screen.dart
+
+import 'package:flutter/material.dart';
+import 'category_screen.dart';
+import 'data.dart';
+import 'storage_service.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final StorageService storage = StorageService();
+  String selectedLanguage = languages.first;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLanguage();
+  }
+
+  Future<void> _loadLanguage() async {
+    final saved = await storage.getSelectedLanguage();
+    setState(() {
+      selectedLanguage = saved ?? languages.first;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dailyItems = lessonData[selectedLanguage] ?? [];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Language Learning'),
+        centerTitle: true,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: ListView(
+          children: [
+            const Text(
+              'Choose a language',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: selectedLanguage,
+              items: languages
+                  .map((l) => DropdownMenuItem(value: l, child: Text(l)))
+                  .toList(),
+              onChanged: (value) async {
+                if (value == null) return;
+                setState(() => selectedLanguage = value);
+                await storage.saveSelectedLanguage(value);
+              },
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                labelText: 'Selected language',
+              ),
+            ),
+            const SizedBox(height: 24),
+            _CategoryCard(
+              title: 'Vocabulary',
+              subtitle: 'Learn new words with translation and pronunciation',
+              icon: Icons.menu_book,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => CategoryScreen(language: selectedLanguage, category: 'Vocabulary'),
+                ),
+              ),
+            ),
+            _CategoryCard(
+              title: 'Grammar',
+              subtitle: 'Practice sentence structure and patterns',
+              icon: Icons.rule,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => CategoryScreen(language: selectedLanguage, category: 'Grammar'),
+                ),
+              ),
+            ),
+            _CategoryCard(
+              title: 'Phrases',
+              subtitle: 'Useful everyday expressions',
+              icon: Icons.chat_bubble_outline,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => CategoryScreen(language: selectedLanguage, category: 'Phrases'),
+                ),
+              ),
+            ),
+            _CategoryCard(
+              title: 'Quizzes',
+              subtitle: 'Test what you learned',
+              icon: Icons.quiz,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => CategoryScreen(language: selectedLanguage, category: 'Quizzes'),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            const Text(
+              'Daily lesson',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            ...dailyItems.take(2).map(
+                  (item) => Card(
+                    child: ListTile(
+                      title: Text(item.text),
+                      subtitle: Text('${item.translation} • ${item.pronunciation}'),
+                    ),
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _CategoryCard({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      child: ListTile(
+        leading: Icon(icon, size: 32),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+
+lib/category_screen.dart
+
+import 'package:flutter/material.dart';
+import 'data.dart';
+import 'flashcard_screen.dart';
+import 'quiz_screen.dart';
+import 'storage_service.dart';
+
+class CategoryScreen extends StatelessWidget {
+  final String language;
+  final String category;
+
+  CategoryScreen({super.key, required this.language, required this.category});
+
+  final StorageService storage = StorageService();
+
+  @override
+  Widget build(BuildContext context) {
+    final items = (lessonData[language] ?? [])
+        .where((item) => item.category == category)
+        .toList();
+
+    if (category == 'Quizzes') {
+      return QuizScreen(language: language);
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text('$language • $category')),
+      body: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: items.length,
+        itemBuilder: (context, index) {
+          final item = items[index];
+          return Card(
+            child: ListTile(
+              title: Text(item.text),
+              subtitle: Text('${item.translation}\nPronunciation: ${item.pronunciation}'),
+              isThreeLine: true,
+              onTap: () async {
+                await storage.markSeen(item.id);
+                if (context.mounted) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => FlashcardScreen(item: item),
+                    ),
+                  );
+                }
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+
+lib/flashcard_screen.dart
+
+import 'package:flutter/material.dart';
+import 'models.dart';
+import 'tts_service.dart';
+
+class FlashcardScreen extends StatelessWidget {
+  final LessonItem item;
+  FlashcardScreen({super.key, required this.item});
+
+  final TtsService tts = TtsService();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(item.language)),
+      body: Center(
+        child: Card(
+          margin: const EdgeInsets.all(24),
+          elevation: 4,
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(item.category, style: const TextStyle(fontSize: 16, color: Colors.grey)),
+                const SizedBox(height: 12),
+                Text(
+                  item.text,
+                  style: const TextStyle(fontSize: 34, fontWeight: FontWeight.bold),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                Text(item.translation, style: const TextStyle(fontSize: 22)),
+                const SizedBox(height: 8),
+                Text('Pronunciation: ${item.pronunciation}'),
+                const SizedBox(height: 8),
+                Text('Example: ${item.example}', textAlign: TextAlign.center),
+                const SizedBox(height: 20),
+                ElevatedButton.icon(
+                  onPressed: () => tts.speak(item.text),
+                  icon: const Icon(Icons.volume_up),
+                  label: const Text('Hear pronunciation'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+lib/quiz_screen.dart
+
+import 'package:flutter/material.dart';
+import 'data.dart';
+import 'storage_service.dart';
+
+class QuizScreen extends StatefulWidget {
+  final String language;
+  const QuizScreen({super.key, required this.language});
+
+  @override
+  State<QuizScreen> createState() => _QuizScreenState();
+}
+
+class _QuizScreenState extends State<QuizScreen> {
+  final StorageService storage = StorageService();
+  late List<QuizQuestion> questions;
+  int index = 0;
+  int score = 0;
+  int? selected;
+  bool answered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    questions = buildQuizQuestions(widget.language);
+  }
+
+  void nextQuestion() async {
+    if (selected == questions[index].correctIndex) score++;
+    if (index == questions.length - 1) {
+      await storage.saveScore(widget.language, score, questions.length);
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: const Text('Quiz complete'),
+          content: Text('Your score: $score / ${questions.length}'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                Navigator.pop(context);
+              },
+              child: const Text('Done'),
+            )
+          ],
+        ),
+      );
+      return;
+    }
+    setState(() {
+      index++;
+      selected = null;
+      answered = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (questions.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Quiz')),
+        body: const Center(child: Text('No quiz questions available.')),
+      );
+    }
+
+    final q = questions[index];
+
+    return Scaffold(
+      appBar: AppBar(title: Text('Quiz • ${widget.language}')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LinearProgressIndicator(value: (index + 1) / questions.length),
+            const SizedBox(height: 20),
+            Text(
+              'Question ${index + 1} of ${questions.length}',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 12),
+            Text(q.prompt, style: const TextStyle(fontSize: 22)),
+            const SizedBox(height: 20),
+            ...List.generate(q.options.length, (i) {
+              final option = q.options[i];
+              final isCorrect = i == q.correctIndex;
+              return Card(
+                child: RadioListTile<int>(
+                  value: i,
+                  groupValue: selected,
+                  title: Text(option),
+                  onChanged: answered
+                      ? null
+                      : (v) => setState(() => selected = v),
+                ),
+              );
+            }),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: selected == null || answered
+                  ? null
+                  : () {
+                      setState(() => answered = true);
+                      Future.delayed(const Duration(milliseconds: 400), nextQuestion);
+                    },
+              child: Text(index == questions.length - 1 ? 'Finish' : 'Submit'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+lib/progress_screen.dart
+
+import 'package:flutter/material.dart';
+import 'storage_service.dart';
+
+class ProgressScreen extends StatefulWidget {
+  final String language;
+  const ProgressScreen({super.key, required this.language});
+
+  @override
+  State<ProgressScreen> createState() => _ProgressScreenState();
+}
+
+class _ProgressScreenState extends State<ProgressScreen> {
+  final StorageService storage = StorageService();
+  Map<String, int>? stats;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    final s = await storage.getScore(widget.language);
+    setState(() => stats = s);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final score = stats?['score'] ?? 0;
+    final total = stats?['total'] ?? 0;
+
+    return Scaffold(
+      appBar: AppBar(title: Text('Progress • ${widget.language}')),
+      body: Center(
+        child: Card(
+          margin: const EdgeInsets.all(24),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              'Latest quiz score: $score / $total',
+              style: const TextStyle(fontSize: 22),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
