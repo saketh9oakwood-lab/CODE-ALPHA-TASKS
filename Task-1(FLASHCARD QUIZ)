@@ -1,0 +1,353 @@
+index.html
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcard Quiz App</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <h1>📚 Flashcard Quiz App</h1>
+
+    <div class="flashcard">
+
+        <h2 id="question">Question</h2>
+
+        <p id="answer" class="hidden">Answer</p>
+
+        <button id="showBtn">Show Answer</button>
+
+    </div>
+
+    <div class="navigation">
+        <button id="prevBtn">⬅ Previous</button>
+        <span id="counter"></span>
+        <button id="nextBtn">Next ➜</button>
+    </div>
+
+    <hr>
+
+    <h2>Add / Edit Flashcard</h2>
+
+    <input type="text" id="questionInput" placeholder="Enter Question">
+
+    <textarea id="answerInput" placeholder="Enter Answer"></textarea>
+
+    <div class="buttons">
+        <button id="saveBtn">Add Flashcard</button>
+        <button id="updateBtn" style="display:none;">Update Flashcard</button>
+        <button id="deleteBtn">Delete Current</button>
+    </div>
+
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
+
+style.css
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+background:#f5f7fb;
+display:flex;
+justify-content:center;
+padding:40px;
+}
+
+.container{
+background:white;
+width:550px;
+padding:30px;
+border-radius:10px;
+box-shadow:0 5px 20px rgba(0,0,0,.1);
+}
+
+h1{
+text-align:center;
+margin-bottom:25px;
+}
+
+.flashcard{
+background:#4a90e2;
+color:white;
+padding:30px;
+border-radius:10px;
+min-height:220px;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+text-align:center;
+}
+
+.flashcard h2{
+margin-bottom:20px;
+}
+
+.flashcard p{
+font-size:18px;
+margin-bottom:20px;
+}
+
+.hidden{
+display:none;
+}
+
+button{
+padding:10px 20px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+font-size:15px;
+margin:5px;
+}
+
+button:hover{
+opacity:.9;
+}
+
+#showBtn{
+background:white;
+color:#4a90e2;
+font-weight:bold;
+}
+
+.navigation{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin:25px 0;
+}
+
+input,textarea{
+width:100%;
+padding:12px;
+margin-top:10px;
+margin-bottom:15px;
+border-radius:5px;
+border:1px solid #ccc;
+font-size:16px;
+}
+
+textarea{
+height:100px;
+resize:none;
+}
+
+.buttons{
+display:flex;
+justify-content:center;
+flex-wrap:wrap;
+}
+
+#saveBtn{
+background:#28a745;
+color:white;
+}
+
+#updateBtn{
+background:#007bff;
+color:white;
+}
+
+#deleteBtn{
+background:#dc3545;
+color:white;
+}
+
+hr{
+margin:25px 0;
+}
+
+script.js
+
+let flashcards = [
+
+{
+question:"What is HTML?",
+answer:"HTML stands for HyperText Markup Language."
+},
+
+{
+question:"What is CSS?",
+answer:"CSS is used to style web pages."
+},
+
+{
+question:"What is JavaScript?",
+answer:"JavaScript adds interactivity to websites."
+}
+
+];
+
+let current = 0;
+
+const question = document.getElementById("question");
+const answer = document.getElementById("answer");
+const counter = document.getElementById("counter");
+
+const questionInput = document.getElementById("questionInput");
+const answerInput = document.getElementById("answerInput");
+
+const saveBtn = document.getElementById("saveBtn");
+const updateBtn = document.getElementById("updateBtn");
+
+function displayCard(){
+
+question.innerText = flashcards[current].question;
+answer.innerText = flashcards[current].answer;
+
+answer.classList.add("hidden");
+
+document.getElementById("showBtn").innerText="Show Answer";
+
+counter.innerText=(current+1)+" / "+flashcards.length;
+
+}
+
+displayCard();
+
+document.getElementById("showBtn").onclick=function(){
+
+if(answer.classList.contains("hidden")){
+
+answer.classList.remove("hidden");
+this.innerText="Hide Answer";
+
+}else{
+
+answer.classList.add("hidden");
+this.innerText="Show Answer";
+
+}
+
+};
+
+document.getElementById("nextBtn").onclick=function(){
+
+if(current<flashcards.length-1){
+
+current++;
+displayCard();
+
+}
+
+};
+
+document.getElementById("prevBtn").onclick=function(){
+
+if(current>0){
+
+current--;
+displayCard();
+
+}
+
+};
+
+saveBtn.onclick=function(){
+
+let q=questionInput.value.trim();
+let a=answerInput.value.trim();
+
+if(q=="" || a==""){
+
+alert("Please enter both question and answer.");
+return;
+
+}
+
+flashcards.push({
+question:q,
+answer:a
+});
+
+questionInput.value="";
+answerInput.value="";
+
+current=flashcards.length-1;
+
+displayCard();
+
+};
+
+document.getElementById("deleteBtn").onclick=function(){
+
+if(flashcards.length==1){
+
+alert("Cannot delete the last flashcard.");
+return;
+
+}
+
+flashcards.splice(current,1);
+
+if(current>=flashcards.length){
+
+current=flashcards.length-1;
+
+}
+
+displayCard();
+
+};
+
+question.addEventListener("dblclick",()=>{
+
+questionInput.value=flashcards[current].question;
+answerInput.value=flashcards[current].answer;
+
+saveBtn.style.display="none";
+updateBtn.style.display="inline-block";
+
+});
+
+updateBtn.onclick=function(){
+
+let q=questionInput.value.trim();
+let a=answerInput.value.trim();
+
+if(q=="" || a==""){
+
+alert("Please fill both fields.");
+return;
+
+}
+
+flashcards[current].question=q;
+flashcards[current].answer=a;
+
+questionInput.value="";
+answerInput.value="";
+
+saveBtn.style.display="inline-block";
+updateBtn.style.display="none";
+
+displayCard();
+
+};
+
+Features
+📖 Flip between question and answer using Show Answer
+⬅️ Previous and Next navigation
+➕ Add unlimited flashcards
+✏️ Edit the current flashcard (double-click the question to load it into the editor)
+🗑️ Delete the current flashcard
+📱 Responsive, clean interface
+
+
+
+
